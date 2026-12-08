@@ -78,8 +78,51 @@ function salaryRow(r = {}) {
   return row;
 }
 
+function showLetter(letter, note) {
+  const el = $('letterName');
+  el.className = note ? 'warn' : '';
+  el.textContent = (letter ? `Attached: ${letter.name} (${Math.round(letter.size / 1024)} KB)` : 'No letter file.') + (note ? ' ' + note : '');
+}
+
+// The text of a .docx: it is a zip, and the words sit in word/document.xml.
+// Read with the browser's own DecompressionStream, so no library is needed.
+async function docxText(buf) {
+  const u8 = new Uint8Array(buf);
+  const dv = new DataView(buf);
+  let end = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { end = i; break; }
+  if (end < 0) throw new Error('not a .docx');
+  let p = dv.getUint32(end + 16, true);
+  for (let k = dv.getUint16(end + 10, true); k > 0; k--) {
+    const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true);
+    const nameLen = dv.getUint16(p + 28, true), extraLen = dv.getUint16(p + 30, true), noteLen = dv.getUint16(p + 32, true);
+    const local = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nameLen));
+    if (name === 'word/document.xml') {
+      const start = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
+      const raw = u8.subarray(start, start + size);
+      const xml = method === 0 ? raw
+        : new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+      const doc = new DOMParser().parseFromString(new TextDecoder().decode(xml), 'application/xml');
+      const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+      return [...doc.getElementsByTagNameNS(W, 'p')].map((para) => {
+        let t = '';
+        for (const n of para.getElementsByTagNameNS(W, '*')) {
+          if (n.localName === 't') t += n.textContent;
+          else if (n.localName === 'tab') t += '\t';
+          else if (n.localName === 'br') t += '\n';
+        }
+        return t;
+      }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    }
+    p += 46 + nameLen + extraLen + noteLen;
+  }
+  throw new Error('no text found in the .docx');
+}
+
 async function load() {
-  const { profile = {}, salaries = DEFAULT_SALARIES, cv = null } = await chrome.storage.local.get(['profile', 'salaries', 'cv']);
+  const { profile = {}, salaries = DEFAULT_SALARIES, cv = null, letter = null, letterText = '' } =
+    await chrome.storage.local.get(['profile', 'salaries', 'cv', 'letter', 'letterText']);
   const P = { ...DEFAULT_PROFILE, ...profile };
 
   const box = $('fields');
@@ -114,6 +157,8 @@ async function load() {
   for (const r of salaries) rows.append(salaryRow(r));
 
   showCv(cv);
+  showLetter(letter);
+  $('letterText').value = letterText;
 }
 
 $('addSalary').addEventListener('click', () => $('salaries').append(salaryRow()));
@@ -122,7 +167,7 @@ $('save').addEventListener('click', async () => {
   const profile = {};
   for (const [key] of PROFILE_FIELDS) profile[key] = $('f_' + key).value.trim();
   const salaries = [...$('salaries').children].map((r) => r.read()).filter((r) => r.amount);
-  await chrome.storage.local.set({ profile, salaries });
+  await chrome.storage.local.set({ profile, salaries, letterText: $('letterText').value.trim() });
   flash('Saved');
 });
 
@@ -151,6 +196,40 @@ $('cv').addEventListener('change', (e) => {
     flash('CV saved');
   };
   reader.readAsDataURL(f);
+});
+
+$('letter').addEventListener('change', (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    const buf = reader.result;
+    let b64 = '';
+    const bytes = new Uint8Array(buf);
+    for (let i = 0; i < bytes.length; i += 0x8000) b64 += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    const letter = { name: f.name, type: f.type || 'application/octet-stream', size: f.size, b64: btoa(b64) };
+    let text = '', note = '';
+    try {
+      if (/\.docx$/i.test(f.name)) text = await docxText(buf);
+      else if (/\.(txt|md)$/i.test(f.name) || /^text\//.test(f.type)) text = new TextDecoder().decode(buf).trim();
+      else note = 'Its text could not be read here: open it, select all, copy and paste it below.';
+    } catch (err) {
+      note = 'Its text could not be read (' + err.message + '): paste it below.';
+    }
+    if (text) $('letterText').value = text;
+    await chrome.storage.local.set(text ? { letter, letterText: text } : { letter });
+    showLetter(letter, note);
+    flash(text ? 'Letter saved, text filled in below' : 'Letter saved');
+  };
+  reader.readAsArrayBuffer(f);
+});
+
+$('removeLetter').addEventListener('click', async () => {
+  await chrome.storage.local.remove(['letter', 'letterText']);
+  $('letter').value = '';
+  $('letterText').value = '';
+  showLetter(null);
+  flash('Letter removed');
 });
 
 load();
