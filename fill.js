@@ -164,13 +164,15 @@ async function jobAutofill(P, cv, mode) {
   }
 
   // ---------- visa answers ----------
-  // Settings: the countries where you never need sponsorship (citizenship, permanent residence),
-  // the country you live in, and whether you need sponsorship there right now (No for someone on
-  // a post-study work visa). The job's country comes from the question itself when it names one,
-  // otherwise from the page.
+  // Settings: the countries where you never need sponsorship (citizenship, permanent residence)
+  // and the countries where you hold a temporary work permit (a post-study work visa: no
+  // sponsorship today, but needed once it runs out). The job's country comes from the question
+  // itself when it names one, otherwise from the page.
   let RAWQ = ''; // the question as written; placesIn needs its capitals ("US" vs "us")
   const EU_NAME = 'European Union';
-  const freeList = String(P.noSponsorCountries || '').split(',').map(clean).filter(Boolean);
+  const listOf = (v) => String(v || '').split(',').map(clean).filter(Boolean);
+  const freeList = listOf(P.noSponsorCountries);
+  const permitList = listOf(P.tempPermitCountries);
   const visaPlace = () => {
     if (EU_RE.test(RAWQ)) return { eu: true, name: 'the EU' };
     const named = placesIn(RAWQ).countries;
@@ -180,7 +182,7 @@ async function jobAutofill(P, cv, mode) {
   const isFree = (pl) => (pl.eu ? freeList.includes(EU_NAME)
     : freeList.includes(pl.name) || (freeList.includes(EU_NAME) && GEO.eu.includes(pl.name)));
   // Allowed to work there today without sponsorship, though not for good: a temporary permit.
-  const permitNow = (pl) => !pl.eu && ok(P.country) && pl.name === clean(P.country) && isNo(P.sponsorshipNow);
+  const permitNow = (pl) => !pl.eu && permitList.includes(pl.name);
   const visaUnknown = (pl) => (!freeList.length ? { flag: 'Visa question: tick your countries once on the settings page' }
     : !pl ? { flag: "Visa question: couldn't tell which country this job is in, your call" } : null);
   // "Do you currently need sponsorship?" asks about today; "now or in the future", "will you

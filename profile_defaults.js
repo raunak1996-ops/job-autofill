@@ -28,7 +28,7 @@ var DEFAULT_PROFILE = {
   heardAbout: '',
   pronouns: '',
   noSponsorCountries: '', // comma-separated, e.g. 'India, European Union'
-  sponsorshipNow: '',
+  tempPermitCountries: '', // comma-separated, e.g. 'Germany'
   relocate: '',
 };
 
@@ -57,8 +57,8 @@ var PROFILE_FIELDS = [
   ['startDate', 'Earliest start, e.g. 1 month from an offer'],
   ['heardAbout', 'How did you hear about us, e.g. LinkedIn'],
   ['pronouns', 'Pronouns, e.g. she/her (optional)'],
-  ['noSponsorCountries', 'In which countries will you NOT need visa sponsorship? Tick the ones where you are a citizen or permanent resident (EU citizens: tick European Union too). A job in any other country is answered as needing sponsorship.', 'countries'],
-  ['sponsorshipNow', 'Do you need visa sponsorship right now, in the country you live in? Choose No if you hold a temporary permit there, such as a post-study work visa. Questions about "now or in the future" are still answered Yes.', ['', 'Yes', 'No']],
+  ['noSponsorCountries', 'Choose the countries where you are a citizen or permanent resident and will not require visa sponsorship now or in the future.', 'countries'],
+  ['tempPermitCountries', 'Choose the countries where you hold a temporary work permit, such as a Post-Study Work Visa.', 'countries'],
   ['relocate', 'Are you willing to relocate?', ['', 'Yes', 'No']],
 ];
 

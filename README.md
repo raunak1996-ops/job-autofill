@@ -22,10 +22,9 @@ Right-click the **Job Autofill** icon and choose **Options**.
 
 - Fill in your answers: name, email, phone and country code, the country and city you live in now,
   LinkedIn, current job, notice period and so on.
-- **Visa:** tick the countries where you will never need sponsorship (where you are a citizen or
-  permanent resident; EU citizens also tick European Union). Then say whether you need sponsorship
-  *right now* in the country you live in. Choose No if you are there on a temporary permit, such as a
-  post-study work visa.
+- **Visa:** tick the countries where you are a citizen or permanent resident and will not need
+  sponsorship now or in the future (EU citizens can tick European Union for all 27 countries).
+  Then tick any countries where you hold a temporary work permit, such as a post-study work visa.
 - **Relocation:** Yes or No.
 - Pick your CV (a PDF). It is attached to résumé upload boxes.
 - **Salary:** add one row per country: country, currency, amount (e.g. Germany, EUR, 70,000). It is filled
@@ -42,7 +41,7 @@ page title. A question that names a country ("authorized to work in the Netherla
 instead. The card at the top right shows which country it used.
 
 - **Job in a country you ticked:** no sponsorship needed, and allowed to work there.
-- **Job in the country you live in, with a temporary permit:** "Do you *currently* need sponsorship?"
+- **Job in a country where you hold a temporary permit:** "Do you *currently* need sponsorship?"
   gets No and "Are you authorized to work here?" gets Yes. "Will you need it now *or in the future*?"
   still gets Yes, because the permit runs out.
 - **Job anywhere else:** needs sponsorship, not yet allowed to work there.
