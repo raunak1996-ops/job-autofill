@@ -28,7 +28,9 @@ Right-click the **Job Autofill** icon and choose **Options**.
   post-study work visa.
 - **Relocation:** Yes or No.
 - Pick your CV (a PDF). It is attached to résumé upload boxes.
-- Salary is off by default. Pick "Type an amount…" to fill one in, and change it when you apply in a different country.
+- **Salary:** add one row per country: country, currency, amount (e.g. Germany, EUR, 70,000). It is filled
+  only for a job in that country; an "Any other country" row covers the rest. With no matching row, salary is left for you.
+  A "Salary currency" dropdown on a form gets the same row's currency.
 - Click **Save**.
 
 Anything you leave blank is never filled. That question is flagged for you instead.
@@ -67,7 +69,7 @@ Then open `chrome://extensions` and click the reload arrow on **Job Autofill**.
 ## What it never does
 
 It never clicks Submit or ticks a consent box. It never answers race, ethnicity, veteran, disability or
-sexual-orientation questions. It never guesses a salary or touches a CAPTCHA, and it never attaches a cover letter.
+sexual-orientation questions. It never fills a salary for a country you haven't set one for, never touches a CAPTCHA, and it never attaches a cover letter.
 LinkedIn Easy Apply's saved-résumé picker is left to you.
 
 ## Trying a change
