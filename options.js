@@ -1,5 +1,4 @@
 const $ = (id) => document.getElementById(id);
-const CUSTOM = '__custom__';
 const cvHint = typeof CV_HINT === 'string' ? CV_HINT : 'Pick your CV as a PDF.';
 const cvBlock = typeof CV_BLOCK !== 'undefined' ? CV_BLOCK : null;
 
@@ -52,12 +51,35 @@ function countryPicker(key, saved) {
   return wrap;
 }
 
-function showSalaryBox() {
-  $('salaryCustom').style.display = $('salary').value === CUSTOM ? '' : 'none';
+// Salary: one row per country (country, currency, amount). A row with no country covers any
+// country that has no row of its own.
+function salaryRow(r = {}) {
+  const row = document.createElement('div');
+  row.className = 'srow';
+  const country = document.createElement('select');
+  country.add(new Option('Any other country', ''));
+  for (const [name] of COUNTRIES) country.add(new Option(name, name));
+  country.value = r.country || '';
+  const currency = document.createElement('select');
+  for (const [code, sym, name] of CURRENCIES) currency.add(new Option(sym === code ? `${code} (${name})` : `${code} ${sym} (${name})`, code));
+  currency.value = r.currency || COUNTRY_CURRENCY[r.country] || 'EUR';
+  country.addEventListener('change', () => { if (COUNTRY_CURRENCY[country.value]) currency.value = COUNTRY_CURRENCY[country.value]; });
+  const amount = document.createElement('input');
+  amount.type = 'text';
+  amount.placeholder = 'Amount, e.g. 70,000';
+  amount.value = r.amount || '';
+  const del = document.createElement('button');
+  del.type = 'button';
+  del.textContent = '×';
+  del.title = 'Remove this row';
+  del.addEventListener('click', () => row.remove());
+  row.append(country, currency, amount, del);
+  row.read = () => ({ country: country.value, currency: currency.value, amount: amount.value.trim() });
+  return row;
 }
 
 async function load() {
-  const { profile = {}, salary = '', cv = null } = await chrome.storage.local.get(['profile', 'salary', 'cv']);
+  const { profile = {}, salaries = DEFAULT_SALARIES, cv = null } = await chrome.storage.local.get(['profile', 'salaries', 'cv']);
   const P = { ...DEFAULT_PROFILE, ...profile };
 
   const box = $('fields');
@@ -87,30 +109,25 @@ async function load() {
     box.append(l, i);
   }
 
-  // Salary: a preset, or any amount typed in.
-  const sel = $('salary');
-  sel.textContent = '';
-  const known = SALARY_CHOICES.some(([v]) => v === salary);
-  for (const [value, text] of SALARY_CHOICES) sel.add(new Option(text, value, false, value === salary));
-  sel.add(new Option('Type an amount…', CUSTOM, false, !known));
-  $('salaryCustom').value = known ? '' : salary;
-  showSalaryBox();
+  const rows = $('salaries');
+  rows.textContent = '';
+  for (const r of salaries) rows.append(salaryRow(r));
 
   showCv(cv);
 }
 
-$('salary').addEventListener('change', showSalaryBox);
+$('addSalary').addEventListener('click', () => $('salaries').append(salaryRow()));
 
 $('save').addEventListener('click', async () => {
   const profile = {};
   for (const [key] of PROFILE_FIELDS) profile[key] = $('f_' + key).value.trim();
-  const salary = $('salary').value === CUSTOM ? $('salaryCustom').value.trim() : $('salary').value;
-  await chrome.storage.local.set({ profile, salary });
+  const salaries = [...$('salaries').children].map((r) => r.read()).filter((r) => r.amount);
+  await chrome.storage.local.set({ profile, salaries });
   flash('Saved');
 });
 
 $('reset').addEventListener('click', async () => {
-  await chrome.storage.local.remove(['profile', 'salary']);
+  await chrome.storage.local.remove(['profile', 'salaries']);
   await load();
   flash('Back to defaults');
 });

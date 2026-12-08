@@ -79,3 +79,27 @@ var CITIES = {
   Manila: 'PH', Bangkok: 'TH', 'Ho Chi Minh City': 'VN', Hanoi: 'VN', 'São Paulo': 'BR', 'Sao Paulo': 'BR', 'Mexico City': 'MX',
   'Buenos Aires': 'AR', Nairobi: 'KE', Lagos: 'NG', 'Cape Town': 'ZA', Johannesburg: 'ZA', Cairo: 'EG', Istanbul: 'TR', Kyiv: 'UA',
 };
+
+// [code, symbol written before the amount, name]. A symbol equal to the code is written "PLN 25,600".
+var CURRENCIES = [
+  ['EUR', '€', 'Euro'], ['USD', '$', 'US dollar'], ['GBP', '£', 'British pound'], ['INR', '₹', 'Indian rupee'],
+  ['CHF', 'CHF', 'Swiss franc'], ['PLN', 'PLN', 'Polish złoty'], ['SEK', 'SEK', 'Swedish krona'], ['DKK', 'DKK', 'Danish krone'],
+  ['NOK', 'NOK', 'Norwegian krone'], ['CZK', 'CZK', 'Czech koruna'], ['HUF', 'HUF', 'Hungarian forint'], ['RON', 'RON', 'Romanian leu'],
+  ['CAD', 'CAD', 'Canadian dollar'], ['AUD', 'AUD', 'Australian dollar'], ['NZD', 'NZD', 'New Zealand dollar'],
+  ['SGD', 'SGD', 'Singapore dollar'], ['AED', 'AED', 'UAE dirham'], ['SAR', 'SAR', 'Saudi riyal'], ['QAR', 'QAR', 'Qatari riyal'],
+  ['JPY', '¥', 'Japanese yen'], ['CNY', 'CNY', 'Chinese yuan'], ['HKD', 'HKD', 'Hong Kong dollar'], ['KRW', 'KRW', 'South Korean won'],
+  ['ILS', 'ILS', 'Israeli shekel'], ['TRY', 'TRY', 'Turkish lira'], ['BRL', 'BRL', 'Brazilian real'], ['MXN', 'MXN', 'Mexican peso'],
+  ['ZAR', 'ZAR', 'South African rand'], ['MYR', 'MYR', 'Malaysian ringgit'], ['PHP', 'PHP', 'Philippine peso'],
+];
+
+// Picked for you when you choose a country on the settings page; you can change it.
+var COUNTRY_CURRENCY = {
+  Austria: 'EUR', Belgium: 'EUR', Bulgaria: 'EUR', Croatia: 'EUR', Cyprus: 'EUR', Estonia: 'EUR', Finland: 'EUR', France: 'EUR',
+  Germany: 'EUR', Greece: 'EUR', Ireland: 'EUR', Italy: 'EUR', Latvia: 'EUR', Lithuania: 'EUR', Luxembourg: 'EUR', Malta: 'EUR',
+  Netherlands: 'EUR', Portugal: 'EUR', Slovakia: 'EUR', Slovenia: 'EUR', Spain: 'EUR',
+  'United States': 'USD', 'United Kingdom': 'GBP', India: 'INR', Switzerland: 'CHF', Poland: 'PLN', Sweden: 'SEK',
+  Denmark: 'DKK', Norway: 'NOK', 'Czech Republic': 'CZK', Hungary: 'HUF', Romania: 'RON', Canada: 'CAD', Australia: 'AUD',
+  'New Zealand': 'NZD', Singapore: 'SGD', 'United Arab Emirates': 'AED', 'Saudi Arabia': 'SAR', Qatar: 'QAR', Japan: 'JPY',
+  China: 'CNY', 'Hong Kong': 'HKD', 'South Korea': 'KRW', Israel: 'ILS', Turkey: 'TRY', Brazil: 'BRL', Mexico: 'MXN',
+  'South Africa': 'ZAR', Malaysia: 'MYR', Philippines: 'PHP',
+};

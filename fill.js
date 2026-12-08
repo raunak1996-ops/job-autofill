@@ -283,7 +283,18 @@ async function jobAutofill(P, cv, mode) {
     }
     return { text: P.noticePeriod, choice };
   }
-  const salaryNumber = () => (P.salary.match(/[\d][\d.,]*/) || [''])[0].replace(/[.,](?=\d{3}\b)/g, '');
+  // Salary: the settings row for the job's country, else the "any other country" row.
+  const salaryPick = (() => {
+    const rows = (P.salaries || []).filter((r) => r && ok(r.amount));
+    if (!rows.length) return { why: 'Salary: your call (add one per country on the settings page)' };
+    const row = rows.find((r) => P.jobCountry && r.country === P.jobCountry) || rows.find((r) => !ok(r.country));
+    if (!row) return { why: P.jobCountry ? `Salary: none set for ${P.jobCountry}, your call` : "Salary: couldn't tell which country this job is in, your call" };
+    const cur = ((P.geo && P.geo.currencies) || []).find((c) => c[0] === row.currency) || [row.currency || '', row.currency || '', ''];
+    const amount = clean(row.amount);
+    const text = cur[1] && cur[1] !== cur[0] ? cur[1] + amount : (ok(cur[0]) ? cur[0] + ' ' : '') + amount;
+    return { text, cur, where: row.country || 'any other country' };
+  })();
+  const salaryNumber = () => (salaryPick.text.match(/[\d][\d.,]*/) || [''])[0].replace(/[.,](?=\d{3}\b)/g, '');
 
   // Salutation: the saved value with or without its dot; "Mr." also matches Herr and Mister.
   const salutation = () => {
@@ -324,10 +335,15 @@ async function jobAutofill(P, cv, mode) {
     [/race|ethnic|hispanic|latin[oa]|veteran|disabilit|sexual orientation|transgender/, () => ({ flag: 'Voluntary EEO question, left blank' })],
     [/gender|geschlecht|^sex$/, () => genderAns()],
     [/cover ?letter|motivation(al)? letter/, () => ({ flag: 'add the one for this company' })],
-    [/salary|compensation|pay expectation|expected (pay|ctc|package)|\bctc\b|remuneration/, (el) =>
-      P.salary
-        ? { text: el.type === 'number' ? salaryNumber() : P.salary, note: 'Salary from settings: check it fits this country' }
-        : { flag: 'Salary: your call' }],
+    // "Salary currency" is a currency question, so it comes before the salary rule.
+    [/currency|währung/, () => (salaryPick.text && ok(salaryPick.cur[0])
+      ? { text: salaryPick.cur[0], choice: [exact(salaryPick.cur[0]), new RegExp('^' + esc(salaryPick.cur[0]) + '\\b', 'i'),
+        exact(salaryPick.cur[1]), loose(salaryPick.cur[2]), new RegExp('(^|[^A-Z])' + esc(salaryPick.cur[0]) + '([^A-Z]|$)')] }
+      : { skip: true })],
+    [/salary|compensation|pay expectation|expected (pay|ctc|package)|\bctc\b|remuneration|gehaltsvorstellung/, (el) =>
+      salaryPick.text
+        ? { text: el.type === 'number' ? salaryNumber() : salaryPick.text, note: `Salary for ${salaryPick.where} from settings: check it` }
+        : { flag: salaryPick.why }],
     [/previously (applied|worked|been employed)|(worked|been employed) (for|at|with|by) .{0,40}(before|previously)|former (employee|intern)|ever (been )?(employed|worked)/,
       () => ({ flag: 'Applied or worked here before? Check the log' })],
     [/how did you (hear|find|learn|come across)|where did you (hear|find|see|learn)|^source$|referral source|how .{0,15}find (out )?about/,

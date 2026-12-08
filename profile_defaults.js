@@ -30,7 +30,6 @@ var DEFAULT_PROFILE = {
   noSponsorCountries: '', // comma-separated, e.g. 'India, European Union'
   sponsorshipNow: '',
   relocate: '',
-  salary: '',
 };
 
 // [key, label] is a text box; [key, label, options] is a dropdown.
@@ -63,10 +62,9 @@ var PROFILE_FIELDS = [
   ['relocate', 'Are you willing to relocate?', ['', 'Yes', 'No']],
 ];
 
-// Salary is off unless you pick or type one. It changes per country, so check it before each batch.
-var SALARY_CHOICES = [
-  ['', "Don't fill salary (ask me each time)"],
-];
+// Salary per country, e.g. { country: 'Germany', currency: 'EUR', amount: '70,000' }. Set them on
+// the settings page. A row with no country is used for any country without its own row.
+var DEFAULT_SALARIES = [];
 
 // Shown on the settings page next to the CV picker.
 var CV_HINT = 'Pick your CV as a PDF.';

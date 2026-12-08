@@ -10,8 +10,8 @@ function badge(tabId, text, color) {
 
 chrome.action.onClicked.addListener(async (tab) => {
   if (!tab || tab.id == null) return;
-  const { profile = {}, salary = '', cv = null } = await chrome.storage.local.get(['profile', 'salary', 'cv']);
-  const P = { ...DEFAULT_PROFILE, ...profile, salary, geo: { countries: COUNTRIES, eu: EU_MEMBERS, cities: CITIES } };
+  const { profile = {}, salaries = DEFAULT_SALARIES, cv = null } = await chrome.storage.local.get(['profile', 'salaries', 'cv']);
+  const P = { ...DEFAULT_PROFILE, ...profile, salaries, geo: { countries: COUNTRIES, eu: EU_MEMBERS, cities: CITIES, currencies: CURRENCIES } };
 
   let results;
   try {
