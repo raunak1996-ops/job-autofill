@@ -10,8 +10,9 @@ function badge(tabId, text, color) {
 
 chrome.action.onClicked.addListener(async (tab) => {
   if (!tab || tab.id == null) return;
-  const { profile = {}, salaries = DEFAULT_SALARIES, cv = null } = await chrome.storage.local.get(['profile', 'salaries', 'cv']);
-  const P = { ...DEFAULT_PROFILE, ...profile, salaries, geo: { countries: COUNTRIES, eu: EU_MEMBERS, cities: CITIES, currencies: CURRENCIES } };
+  const { profile = {}, salaries = DEFAULT_SALARIES, cv = null, letter = null, letterText = '' } =
+    await chrome.storage.local.get(['profile', 'salaries', 'cv', 'letter', 'letterText']);
+  const P = { ...DEFAULT_PROFILE, ...profile, salaries, letterText, geo: { countries: COUNTRIES, eu: EU_MEMBERS, cities: CITIES, currencies: CURRENCIES } };
 
   let results;
   try {
@@ -28,7 +29,7 @@ chrome.action.onClicked.addListener(async (tab) => {
       target: { tabId: tab.id, allFrames: true },
       world: 'MAIN',
       func: jobAutofill,
-      args: [P, cv],
+      args: [P, cv, null, letter],
     });
   } catch (e) {
     // chrome:// pages, the Web Store and PDFs cannot be scripted

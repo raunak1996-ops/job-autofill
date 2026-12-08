@@ -10,7 +10,7 @@
 
 // mode 'detect' only reports which country the job is in, so background.js can ask every frame
 // first and hand the answer to all of them (an embedded form often cannot see the job's location).
-async function jobAutofill(P, cv, mode) {
+async function jobAutofill(P, cv, mode, letter) {
   if (/recaptcha|hcaptcha|challenges\.cloudflare\.com|turnstile|arkoselabs|funcaptcha/i.test(location.href)) {
     return { found: 0, filled: 0, flags: 0, empty: 0 };
   }
@@ -336,7 +336,11 @@ async function jobAutofill(P, cv, mode) {
   const RULES = [
     [/race|ethnic|hispanic|latin[oa]|veteran|disabilit|sexual orientation|transgender/, () => ({ flag: 'Voluntary EEO question, left blank' })],
     [/gender|geschlecht|^sex$/, () => genderAns()],
-    [/cover ?letter|motivation(al)? letter/, () => ({ flag: 'add the one for this company' })],
+    // A letter saved on the settings page goes into a box that asks you to type or paste it.
+    [/cover ?letter|motivation(al)? letter|motivationsschreiben|anschreiben/, (el) => (!ok(P.letterText)
+      ? { flag: 'Cover letter: add the one for this company' }
+      : el.tagName === 'TEXTAREA' ? { text: P.letterText, note: 'Same letter for every job: check the company name and details' }
+      : { flag: 'Cover letter: paste it yourself' })],
     // "Salary currency" is a currency question, so it comes before the salary rule.
     [/currency|währung/, () => (salaryPick.text && ok(salaryPick.cur[0])
       ? { text: salaryPick.cur[0], choice: [exact(salaryPick.cur[0]), new RegExp('^' + esc(salaryPick.cur[0]) + '\\b', 'i'),
@@ -507,15 +511,17 @@ async function jobAutofill(P, cv, mode) {
     return { ok: false };
   }
 
-  function attachCv(el) {
+  // kind 'cv' or 'letter': the file saved on the settings page.
+  function attachFile(el, kind) {
+    const f = kind === 'letter' ? letter : cv;
     if (el.files && el.files.length) return { skip: true };
-    if (/(^|\.)linkedin\.com$/.test(location.hostname)) return { flag: 'CV: pick your saved résumé on LinkedIn' };
-    if (!cv || !cv.b64) return { flag: 'CV: add your PDF once on the extension settings page' };
-    const bin = atob(cv.b64);
+    if (/(^|\.)linkedin\.com$/.test(location.hostname)) return { flag: kind === 'letter' ? 'Cover letter: pick it on LinkedIn' : 'CV: pick your saved résumé on LinkedIn' };
+    if (!f || !f.b64) return { flag: kind === 'letter' ? 'Cover letter: add the one for this company' : 'CV: add your PDF once on the extension settings page' };
+    const bin = atob(f.b64);
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     const dt = new DataTransfer();
-    dt.items.add(new File([bytes], cv.name, { type: cv.type || 'application/pdf' }));
+    dt.items.add(new File([bytes], f.name, { type: f.type || 'application/pdf' }));
     el.files = dt.files;
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.dispatchEvent(new Event('change', { bubbles: true }));
@@ -572,8 +578,8 @@ async function jobAutofill(P, cv, mode) {
         kind = fileKind(norm(above));
         if (above) q = above;
       }
-      ans = kind === 'cover' ? { flag: 'add the one for this company' }
-        : kind === 'cv' ? { file: true }
+      ans = kind === 'cover' ? { file: 'letter' }
+        : kind === 'cv' ? { file: 'cv' }
         : { flag: 'Upload left for you' };
     } else {
       ans = answerFor(el, q);
@@ -649,7 +655,7 @@ async function jobAutofill(P, cv, mode) {
     if (!ans || ans.skip) continue;
     try {
       if (ans.file) {
-        const r = attachCv(el);
+        const r = attachFile(el, ans.file);
         if (r.ok) noteFilled(el, q);
         else if (r.flag) noteFlag(el, q, r.flag);
         continue;
