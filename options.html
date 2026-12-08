@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Job Autofill settings</title>
+  <style>
+    body { font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #1f2328; background: #f6f8fa; margin: 0; }
+    main { max-width: 640px; margin: 32px auto; padding: 24px; background: #fff; border: 1px solid #d0d7de; border-radius: 12px; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    h2 { font-size: 15px; margin: 24px 0 8px; }
+    p.hint { color: #57606a; margin: 0 0 16px; }
+    label { display: block; margin: 12px 0 4px; font-weight: 600; font-size: 13px; }
+    input[type=text], input[type=date], select { width: 100%; box-sizing: border-box; padding: 7px 9px; border: 1px solid #d0d7de; border-radius: 6px; font: inherit; }
+    .row { display: flex; gap: 8px; margin-top: 24px; align-items: center; }
+    button { padding: 8px 14px; border-radius: 6px; border: 1px solid #d0d7de; background: #f6f8fa; font: inherit; cursor: pointer; }
+    button.primary { background: #1f883d; border-color: #1f883d; color: #fff; }
+    #status { color: #1f883d; }
+    #cvName { margin: 6px 0 0; color: #57606a; }
+    #cvName.warn { color: #b91c1c; font-weight: 600; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Job Autofill</h1>
+  <p class="hint">These answers go into application forms when you click the extension icon or press Alt+Shift+F.
+    They stay in this browser. Nothing is ever submitted for you.</p>
+
+  <h2>CV to attach</h2>
+  <input type="file" id="cv" accept=".pdf,application/pdf">
+  <p id="cvName"></p>
+
+  <h2>Salary</h2>
+  <select id="salary"></select>
+  <input type="text" id="salaryCustom" placeholder="e.g. €70,000" style="margin-top:8px">
+
+  <h2>Your answers</h2>
+  <div id="fields"></div>
+
+  <div class="row">
+    <button class="primary" id="save">Save</button>
+    <button id="reset">Reset to defaults</button>
+    <span id="status"></span>
+  </div>
+</main>
+<script src="profile_defaults.js"></script>
+<script src="options.js"></script>
+</body>
+</html>

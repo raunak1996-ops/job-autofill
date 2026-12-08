@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Autofill test form</title>
+  <style>
+    body { font: 14px sans-serif; max-width: 640px; margin: 24px auto; }
+    .field { margin: 12px 0; }
+    label, legend { display: block; font-weight: 600; }
+    input[type=text], input[type=email], input[type=tel], select, textarea { width: 100%; padding: 4px; }
+    .yn button { margin-right: 6px; }
+    .yn button.active { background: #333; color: #fff; }
+    [role=listbox] { border: 1px solid #999; }
+    [role=option] { padding: 2px 6px; cursor: pointer; }
+  </style>
+</head>
+<body>
+<!-- Not an application: one email box. The extension must leave this frame alone on its own. -->
+<div id="newsletter"><label for="nl">Subscribe</label><input type="email" id="nl"></div>
+
+<form id="app" onsubmit="window.__submitted = true; return false;">
+  <h1>Apply for Product Manager</h1>
+  <div class="field"><label for="sal_t">Title *</label>
+    <select id="sal_t"><option value="">--</option><option>Mrs.</option><option>Ms.</option><option>Mr.</option><option>Dr.</option></select></div>
+  <fieldset class="field"><legend>Anrede</legend>
+    <label><input type="radio" name="anrede" value="frau"> Frau</label>
+    <label><input type="radio" name="anrede" value="herr"> Herr</label></fieldset>
+  <fieldset class="field"><legend>Geschlecht</legend>
+    <label><input type="radio" name="geschlecht" value="w"> weiblich</label>
+    <label><input type="radio" name="geschlecht" value="m"> männlich</label>
+    <label><input type="radio" name="geschlecht" value="d"> divers</label></fieldset>
+  <div class="field"><label for="dob">Date of birth *</label><input type="date" id="dob" required></div>
+  <div class="field"><label for="gebdat">Geburtsdatum</label><input type="text" id="gebdat" placeholder="TT.MM.JJJJ"></div>
+  <div class="field"><label for="dob_m">Date of birth (month)</label>
+    <select id="dob_m"><option value="">--</option><option>January</option><option>February</option><option>March</option><option>April</option><option>May</option><option>June</option><option>July</option><option>August</option><option>September</option><option>October</option><option>November</option><option>December</option></select></div>
+  <div class="field"><label for="fl_name">First and Last Name *</label><input type="text" id="fl_name" required></div>
+  <div class="field"><label for="vn_name">Vor- und Nachname</label><input type="text" id="vn_name"></div>
+  <div class="field"><label for="first_name">First Name *</label><input type="text" id="first_name" required></div>
+  <div class="field"><label for="last_name">Last Name *</label><input type="text" id="last_name" required></div>
+  <div class="field"><label for="email">Email *</label><input type="email" id="email" required></div>
+  <div class="field"><label for="country">Country *</label>
+    <select id="country"><option value="">Select...</option><option>Netherlands +31</option><option>British Indian Ocean Territory +246</option><option>India +91</option></select></div>
+  <div class="field"><label for="phone">Phone *</label><input type="tel" id="phone"></div>
+  <div class="field"><label for="loc">Location (City) *</label>
+    <input type="text" id="loc" role="combobox" aria-autocomplete="list" aria-controls="loc-list">
+    <div role="listbox" id="loc-list"></div></div>
+  <div class="field"><label for="li">LinkedIn Profile</label><input type="text" id="li"></div>
+  <div class="field"><label for="web">Website</label><input type="text" id="web" value="https://already-there.example"></div>
+  <div class="field"><input type="text" name="urls[GitHub]" placeholder="GitHub URL"></div>
+  <div class="field"><label for="site1">Your site</label><input type="text" id="site1"></div>
+  <div class="field"><label for="site2">Site *</label><input type="text" id="site2"></div>
+  <div class="field"><label for="site3">Portfolio site</label><input type="text" id="site3"></div>
+  <div class="field"><input type="text" name="personal_site" placeholder="https://"></div>
+  <div class="field"><label for="co">Current company</label><input type="text" id="co"></div>
+  <div class="field"><label for="ti">Current title</label><input type="text" id="ti"></div>
+  <div class="field"><label for="np">Notice period *</label>
+    <select id="np"><option value="">--</option><option>Immediately</option><option>1 month</option><option>2 months</option></select></div>
+  <fieldset class="field"><legend>Will you now or in the future require visa sponsorship? *</legend>
+    <label><input type="radio" name="spons" value="yes"> Yes</label>
+    <label><input type="radio" name="spons" value="no"> No</label></fieldset>
+  <div class="field"><label for="wo">Are you able to work in the EU without sponsorship?</label>
+    <select id="wo"><option value="">--</option><option>Yes</option><option>No</option></select></div>
+  <div class="field"><div class="q">Are you legally authorized to work in the Netherlands? *</div>
+    <div class="yn"><button type="button">Yes</button><button type="button">No</button></div></div>
+  <div class="field"><label for="rel">Are you willing to relocate?</label>
+    <select id="rel"><option value="">--</option><option>Yes</option><option>No</option></select></div>
+  <div class="field"><label for="hear">How did you hear about us?</label><input type="text" id="hear"></div>
+  <div class="field"><label for="gender">Gender</label>
+    <select id="gender"><option value="">--</option><option>Male</option><option>Female</option><option>Decline</option></select></div>
+  <div class="field"><label for="sal">Salary expectations *</label><input type="text" id="sal" required></div>
+  <div class="field"><label for="resume">Resume/CV *</label><input type="file" id="resume" required></div>
+  <div class="field"><label for="cl">Cover Letter</label><input type="file" id="cl"></div>
+  <!-- Styled upload boxes: the input's own label is the button text, the question sits above. -->
+  <div class="field"><label>Resume / Curriculum Vitae *</label>
+    <div class="custom-file" style="position:relative"><input type="file" class="custom-file-input" id="cv2" accept=".pdf,.doc,.docx" style="opacity:0;position:absolute;inset:0">
+      <label class="custom-file-label" for="cv2">Choose file</label></div>
+    <small>Allowed file formats: .pdf, .doc, .docx</small></div>
+  <div class="field"><label>Motivation letter</label>
+    <div class="custom-file" style="position:relative"><input type="file" class="custom-file-input" id="ml2" style="opacity:0;position:absolute;inset:0">
+      <label class="custom-file-label" for="ml2">Choose file</label></div></div>
+  <div class="field"><label for="why">Why do you want to join us? *</label><textarea id="why" required></textarea></div>
+  <div class="field"><label><input type="checkbox" id="consent" required> I agree to the privacy policy</label></div>
+  <button id="submit">Submit application</button>
+</form>
+
+<script>
+  // A minimal typeahead, like Ashby's or LinkedIn's city box.
+  const loc = document.getElementById('loc'), list = document.getElementById('loc-list');
+  const cities = ['Bengaluru, Karnataka, India', 'Bangor, Wales', 'Berlin, Germany'];
+  loc.addEventListener('input', () => {
+    list.innerHTML = '';
+    const q = loc.value.toLowerCase().slice(0, 3);
+    if (!q) return;
+    setTimeout(() => cities.filter(c => c.toLowerCase().startsWith(q.slice(0, 2)) || (q === 'ban' && c.startsWith('Beng')))
+      .forEach(c => { const o = document.createElement('div'); o.setAttribute('role', 'option'); o.textContent = c;
+        o.addEventListener('click', () => { loc.value = c; list.innerHTML = ''; }); list.append(o); }), 300);
+  });
+  document.querySelectorAll('.yn button').forEach(b => b.addEventListener('click', () => {
+    b.parentElement.querySelectorAll('button').forEach(x => x.classList.remove('active')); b.classList.add('active'); }));
+</script>
+<script src="../profile_defaults.js"></script>
+<script src="../fill.js"></script>
+</body>
+</html>
