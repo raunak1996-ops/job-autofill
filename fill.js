@@ -8,7 +8,9 @@
 // a declaration in your name), answer a voluntary EEO question other than gender, touch a CAPTCHA frame, or send
 // anything over the network. It also never overwrites a field that already holds a value.
 
-async function jobAutofill(P, cv) {
+// mode 'detect' only reports which country the job is in, so background.js can ask every frame
+// first and hand the answer to all of them (an embedded form often cannot see the job's location).
+async function jobAutofill(P, cv, mode) {
   if (/recaptcha|hcaptcha|challenges\.cloudflare\.com|turnstile|arkoselabs|funcaptcha/i.test(location.href)) {
     return { found: 0, filled: 0, flags: 0, empty: 0 };
   }
@@ -101,18 +103,127 @@ async function jobAutofill(P, cv) {
   const exact = (s) => (ok(s) ? new RegExp('^' + esc(clean(s)) + '$', 'i') : null);
   const starts = (s) => (ok(s) ? new RegExp('^' + esc(clean(s)) + '\\b', 'i') : null);
 
-  // Visa answers come from the settings page. Blank leaves the question for you.
-  const sponsorAns = () => isYes(P.needSponsorship)
-    ? { choice: [/^yes\b/i, /(will|would|do|shall) (require|need)/i], text: 'Yes, I will require visa sponsorship' }
-    : isNo(P.needSponsorship) ? { choice: [/^no\b/i, /(will not|won't|do not|don't|shall not) (require|need)/i], text: 'No, I will not require visa sponsorship' }
-    : { flag: 'Sponsorship: your call (set it once on the settings page)' };
-  const withoutSponsorAns = () => isYes(P.needSponsorship) ? { choice: no, text: 'No, I will require visa sponsorship' }
-    : isNo(P.needSponsorship) ? { choice: yes, text: 'Yes' }
-    : { flag: 'Sponsorship: your call (set it once on the settings page)' };
-  const authAns = () => isNo(P.workAuthorized)
-    ? { choice: [/^no\b/i, /(will|would) (require|need).{0,30}sponsor/i], text: isYes(P.needSponsorship) ? 'No, I will require visa sponsorship' : 'No' }
-    : isYes(P.workAuthorized) ? { choice: yes, text: 'Yes' }
-    : { flag: 'Right to work: your call (set it once on the settings page)' };
+  // ---------- countries, and which one the job is in ----------
+  const GEO = P.geo || { countries: [], eu: [], cities: {} };
+  const byIso = new Map(GEO.countries.map((c) => [c[1], c[0]]));
+  // Longest names first, each masked once found, so "Papua New Guinea" is never also "Guinea".
+  const PLACES = (() => {
+    const out = [];
+    for (const [name, , ...aliases] of GEO.countries) for (const a of [name, ...aliases]) out.push([a, name, null]);
+    for (const [city, iso] of Object.entries(GEO.cities)) if (byIso.has(iso)) out.push([city, byIso.get(iso), city]);
+    out.sort((a, b) => b[0].length - a[0].length);
+    return out.map(([a, name, city]) => [new RegExp('(^|[^\\p{L}])' + esc(a) + '(?![\\p{L}])', a.length <= 3 && a === a.toUpperCase() ? 'gu' : 'giu'), name, city]);
+  })();
+  function placesIn(text) {
+    let t = ' ' + String(text || '') + ' ';
+    const countries = [], cities = [];
+    for (const [re, name, city] of PLACES) {
+      re.lastIndex = 0;
+      if (!re.test(t)) continue;
+      if (!countries.includes(name)) countries.push(name);
+      if (city && !cities.includes(city)) cities.push(city);
+      t = t.replace(re, (x) => ' '.repeat(x.length));
+    }
+    return { countries, cities };
+  }
+  const EU_RE = /(^|[^\p{L}])(EU|E\.U\.|EEA)(?![\p{L}])|european (union|economic area)/iu;
+
+  if (mode === 'detect') {
+    const ld = [];
+    const walk = (x) => {
+      if (!x || typeof x !== 'object') return;
+      if (Array.isArray(x)) { x.forEach(walk); return; }
+      if (x['@graph']) walk(x['@graph']);
+      if (/JobPosting/i.test(String(x['@type']))) {
+        for (const loc of [].concat(x.jobLocation || [])) {
+          const a = loc && loc.address;
+          if (!a || typeof a !== 'object') continue;
+          const c = a.addressCountry && typeof a.addressCountry === 'object' ? a.addressCountry.name : a.addressCountry;
+          if (c) ld.push(byIso.get(String(c).toUpperCase()) || String(c));
+          else if (a.addressLocality) ld.push(String(a.addressLocality));
+        }
+      }
+    };
+    for (const sc of document.querySelectorAll('script[type="application/ld+json"]')) { try { walk(JSON.parse(sc.textContent)); } catch (e) { /* not JSON */ } }
+    const LOC_SEL = '[class*="location" i], [data-qa*="location" i], [data-automation-id*="location" i], [data-testid*="location" i], [itemprop="jobLocation"], [class*="tertiary-description" i]';
+    const loc = [...document.querySelectorAll(LOC_SEL)]
+      .filter((e) => isShown(e) && !e.matches('input, select, textarea, label, option') && !e.querySelector('input, select, textarea') && !e.closest('label'))
+      .map(textOf).filter((t) => t && t.length < 200);
+    const head = [...document.querySelectorAll('h1')].filter(isShown).slice(0, 2).map((h) => {
+      let n = h;
+      for (let i = 0; i < 3 && n.parentElement && textOf(n.parentElement).length < 600; i++) n = n.parentElement;
+      return textOf(n);
+    });
+    const steps = [['the job posting data', ld], ['the job location', loc], ['the job title area', head], ['the page title', [document.title]]];
+    for (const [from, texts] of steps) {
+      const found = [...new Set(texts.flatMap((t) => placesIn(t).countries))];
+      if (found.length === 1) return { country: found[0], from };
+      if (found.length > 1) return { country: null, from, several: found };
+    }
+    return { country: null };
+  }
+
+  // ---------- visa answers ----------
+  // Settings: the countries where you never need sponsorship (citizenship, permanent residence),
+  // the country you live in, and whether you need sponsorship there right now (No for someone on
+  // a post-study work visa). The job's country comes from the question itself when it names one,
+  // otherwise from the page.
+  let RAWQ = ''; // the question as written; placesIn needs its capitals ("US" vs "us")
+  const EU_NAME = 'European Union';
+  const freeList = String(P.noSponsorCountries || '').split(',').map(clean).filter(Boolean);
+  const visaPlace = () => {
+    if (EU_RE.test(RAWQ)) return { eu: true, name: 'the EU' };
+    const named = placesIn(RAWQ).countries;
+    if (named.length === 1) return { name: named[0] };
+    return P.jobCountry ? { name: P.jobCountry } : null;
+  };
+  const isFree = (pl) => (pl.eu ? freeList.includes(EU_NAME)
+    : freeList.includes(pl.name) || (freeList.includes(EU_NAME) && GEO.eu.includes(pl.name)));
+  // Allowed to work there today without sponsorship, though not for good: a temporary permit.
+  const permitNow = (pl) => !pl.eu && ok(P.country) && pl.name === clean(P.country) && isNo(P.sponsorshipNow);
+  const visaUnknown = (pl) => (!freeList.length ? { flag: 'Visa question: tick your countries once on the settings page' }
+    : !pl ? { flag: "Visa question: couldn't tell which country this job is in, your call" } : null);
+  // "Do you currently need sponsorship?" asks about today; "now or in the future", "will you
+  // need" and an undated "do you need" are answered for the long run.
+  const askedNowOnly = (q) => /\b(now|currently|current|right now|at this time|at present|presently|today)\b/.test(q)
+    && !/future|\bever\b|at any (point|time)|going forward|later|will you (now or )?(ever )?(require|need)/.test(q);
+  const NEED = { choice: [/^yes\b/i, /(will|would|do|shall) (require|need)/i], text: 'Yes, I will require visa sponsorship' };
+  function sponsorAns(q) {
+    const pl = visaPlace();
+    const u = visaUnknown(pl);
+    if (u) return u;
+    if (isFree(pl)) return { choice: [/^no\b/i, /(will not|won't|do not|don't|shall not) (require|need)/i], text: 'No, I will not require visa sponsorship' };
+    if (askedNowOnly(q) && permitNow(pl)) return { choice: [/^no\b/i, /(do not|don't) (currently )?(require|need)/i], text: 'No, not at the moment' };
+    return NEED;
+  }
+  function withoutSponsorAns() {
+    const pl = visaPlace();
+    const u = visaUnknown(pl);
+    if (u) return u;
+    if (isFree(pl)) return { choice: yes, text: 'Yes' };
+    if (permitNow(pl)) return { flag: 'You hold a temporary permit there: your call' };
+    return { choice: no, text: 'No, I will require visa sponsorship' };
+  }
+  function authAns() {
+    const pl = visaPlace();
+    const u = visaUnknown(pl);
+    if (u) return u;
+    if (isFree(pl) || permitNow(pl)) return { choice: yes, text: 'Yes' };
+    return { choice: [/^no\b/i, /(will|would) (require|need).{0,30}sponsor/i], text: 'No, I will require visa sponsorship' };
+  }
+  // "Do you live in Germany?" / "Are you based in Berlin?" against where you live now.
+  function residenceAns() {
+    const unsure = { flag: 'Residence question: your call' };
+    if (!ok(P.country)) return unsure;
+    const home = clean(P.country);
+    if (EU_RE.test(RAWQ)) return GEO.eu.includes(home) ? { choice: yes, text: 'Yes' } : { choice: no, text: 'No' };
+    const { countries, cities } = placesIn(RAWQ);
+    if (countries.length !== 1) return unsure;
+    if (countries[0] !== home) return { choice: no, text: 'No' };
+    if (!cities.length) return { choice: yes, text: 'Yes' };
+    const mine = [P.city, ...String(P.cityAliases || '').split(',')].map((c) => clean(c).toLowerCase());
+    return mine.includes(cities[0].toLowerCase()) ? { choice: yes, text: 'Yes' } : unsure;
+  }
   const yesNoAns = (v, what) => (isYes(v) ? { choice: yes, text: 'Yes' } : isNo(v) ? { choice: no, text: 'No' } : { flag: what + ': your call' });
 
   // Phone country code, e.g. "+31". The country's own name is tried first in a "Netherlands +31" list.
@@ -124,7 +235,11 @@ async function jobAutofill(P, cv) {
     : []);
 
   const cityChoices = () => [loose(P.city, false), ...String(P.cityAliases || '').split(',').map((c) => loose(c, false))];
-  const countryChoices = () => [exact(P.country), starts(P.country)];
+  // The saved country plus its other names, so "United States" also picks "United States of America".
+  const countryChoices = () => {
+    const c = ((P.geo && P.geo.countries) || []).find((x) => x[0] === clean(P.country));
+    return [exact(P.country), ...(c ? c.slice(2).map(exact) : []), starts(P.country)];
+  };
 
   // Gender: the saved word, plus its usual synonyms on English and German forms.
   const GENDER_WORDS = [
@@ -239,7 +354,7 @@ async function jobAutofill(P, cv) {
     // A bare "site" is only taken when it is the whole label, so "work on site" is never caught.
     [/portfolio|web ?site|personal (site|page|url|link)|\b(your|my|own) (personal |own )?(site|url)\b|^(personal |own )?site( url| link| address)?$|homepage|^blog|other (link|url|website)|^urls?$|^links?$/, () => ({ text: P.portfolio })],
     [/without (any )?(visa |employer |work )?sponsor|not (need|require) (visa )?sponsor/, () => withoutSponsorAns()],
-    [/sponsor/, () => sponsorAns()],
+    [/sponsor/, (el, q) => sponsorAns(q)],
     [/authori[sz]ed to work|authori[sz]ation to work|work authori[sz]ation|right to work|legally (able|allowed|authori[sz]ed|eligible|entitled|permitted)|eligible to work|permitted to work|entitled to work|valid work (permit|visa)|work permit|work visa|eu citizen|citizen of the (eu|european)|eu passport/,
       () => authAns()],
     [/relocat/, () => yesNoAns(P.relocate, 'Relocation')],
@@ -251,10 +366,10 @@ async function jobAutofill(P, cv) {
     [/(current|present|most recent|latest|last) (job )?(title|role|position|designation)|^job title$|^title$|^designation$/, () => ({ text: P.currentTitle })],
     [/(desired|preferred|which|work|office|applying|hiring).{0,20}(location|country|city)|(location|country|city).{0,20}(prefer|applying|role|job|position|office)/,
       () => ({ flag: 'Question about the job location: your call' })],
-    [/^(are|do) you (currently )?(based|live|living|reside|residing|located)/, () => ({ flag: 'Residence question: your call' })],
+    [/^(are|do) you (currently )?(based|live|living|reside|residing|located)/, () => residenceAns()],
     [/nationality|citizenship/, () => ({ text: P.nationality, choice: [exact(P.nationality), exact(P.country), starts(P.country), starts(P.nationality)], tag: 'country' })],
     [/^city|city$|town|current city|city of residence/, () => ({ text: P.city, combo: P.city, choice: cityChoices() })],
-    [/location|where are you (based|located|currently)|current residence|based in|place of residence/, () => ({ text: P.location, combo: P.city, choice: cityChoices() })],
+    [/location|where are you (based|located|currently)|current residence|based in|place of residence/, () => ({ text: P.location || [P.city, P.country].filter(ok).map(clean).join(', '), combo: P.city, choice: cityChoices() })],
     [/country of residence|^country$|country$/, () => ({ text: P.country, combo: P.country, choice: countryChoices(), tag: 'country' })],
   ];
 
@@ -289,9 +404,10 @@ async function jobAutofill(P, cv) {
   }
 
   function answerFor(el, question) {
-    const tries = [norm(question), norm(el.placeholder), attrHint(el)];
-    for (const q of tries) {
+    const tries = [[norm(question), question], [norm(el.placeholder), el.placeholder], [attrHint(el), attrHint(el)]];
+    for (const [q, raw] of tries) {
       if (!q) continue;
+      RAWQ = clean(raw);
       for (const [re, fn] of RULES) if (re.test(q)) return finish(fn(el, q)) || null;
     }
     const ac = (el.getAttribute('autocomplete') || '').toLowerCase().split(/\s+/).pop();
@@ -636,6 +752,7 @@ async function jobAutofill(P, cv) {
   x.addEventListener('click', () => host.remove());
   head.append(x);
   card.append(head);
+  if (P.jobCountry) card.append(mk('div', { marginTop: '4px', color: '#57606a', fontSize: '12px' }, `Job in ${P.jobCountry} (read from ${P.jobCountryFrom || 'the page'}). Visa answers follow it.`));
   const section = (title, items, color) => {
     if (!items.length) return;
     card.append(mk('div', { marginTop: '10px', fontWeight: '600', color }, title));

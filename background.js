@@ -1,7 +1,7 @@
 // Clicking the toolbar icon (or Alt+Shift+F) fills every frame of the current tab.
 // Nothing leaves the browser: the profile and CV live in chrome.storage.local.
 
-importScripts('profile_defaults.js', 'fill.js');
+importScripts('countries.js', 'profile_defaults.js', 'fill.js');
 
 function badge(tabId, text, color) {
   chrome.action.setBadgeText({ tabId, text });
@@ -11,10 +11,19 @@ function badge(tabId, text, color) {
 chrome.action.onClicked.addListener(async (tab) => {
   if (!tab || tab.id == null) return;
   const { profile = {}, salary = '', cv = null } = await chrome.storage.local.get(['profile', 'salary', 'cv']);
-  const P = { ...DEFAULT_PROFILE, ...profile, salary };
+  const P = { ...DEFAULT_PROFILE, ...profile, salary, geo: { countries: COUNTRIES, eu: EU_MEMBERS, cities: CITIES } };
 
   let results;
   try {
+    // Which country is the job in? Every frame is asked first, the top page winning, because an
+    // embedded application form usually cannot see the job's location but the page around it can.
+    const det = await chrome.scripting.executeScript({
+      target: { tabId: tab.id, allFrames: true }, world: 'MAIN', func: jobAutofill, args: [P, null, 'detect'],
+    });
+    const hits = (det || []).filter((r) => r && r.result && r.result.country);
+    const best = hits.find((r) => r.frameId === 0) || hits[0];
+    if (best) { P.jobCountry = best.result.country; P.jobCountryFrom = best.result.from; }
+
     results = await chrome.scripting.executeScript({
       target: { tabId: tab.id, allFrames: true },
       world: 'MAIN',

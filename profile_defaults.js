@@ -15,7 +15,7 @@ var DEFAULT_PROFILE = {
   dialCode: '',
   city: '',
   cityAliases: '',
-  location: '',
+  location: '', // left blank: built from city and country
   country: '',
   nationality: '',
   linkedin: '',
@@ -27,8 +27,8 @@ var DEFAULT_PROFILE = {
   startDate: '',
   heardAbout: '',
   pronouns: '',
-  needSponsorship: '',
-  workAuthorized: '',
+  noSponsorCountries: '', // comma-separated, e.g. 'India, European Union'
+  sponsorshipNow: '',
   relocate: '',
   salary: '',
 };
@@ -45,10 +45,9 @@ var PROFILE_FIELDS = [
   ['email', 'Email'],
   ['phone', 'Phone, without country code'],
   ['dialCode', 'Phone country code, e.g. +31'],
-  ['city', 'City, e.g. Amsterdam'],
+  ['country', 'Country you live in now', 'country'],
+  ['city', 'City you are based in now, e.g. Amsterdam'],
   ['cityAliases', 'Other spellings of your city, comma-separated (optional)'],
-  ['location', 'Location written out, e.g. Amsterdam, Netherlands'],
-  ['country', 'Country you live in, e.g. Netherlands'],
   ['nationality', 'Nationality, e.g. Dutch'],
   ['linkedin', 'LinkedIn URL'],
   ['portfolio', 'Portfolio or personal website'],
@@ -59,8 +58,8 @@ var PROFILE_FIELDS = [
   ['startDate', 'Earliest start, e.g. 1 month from an offer'],
   ['heardAbout', 'How did you hear about us, e.g. LinkedIn'],
   ['pronouns', 'Pronouns, e.g. she/her (optional)'],
-  ['needSponsorship', 'Will you need visa sponsorship?', ['', 'Yes', 'No']],
-  ['workAuthorized', 'Are you already allowed to work in the country of the job?', ['', 'Yes', 'No']],
+  ['noSponsorCountries', 'In which countries will you NOT need visa sponsorship? Tick the ones where you are a citizen or permanent resident (EU citizens: tick European Union too). A job in any other country is answered as needing sponsorship.', 'countries'],
+  ['sponsorshipNow', 'Do you need visa sponsorship right now, in the country you live in? Choose No if you hold a temporary permit there, such as a post-study work visa. Questions about "now or in the future" are still answered Yes.', ['', 'Yes', 'No']],
   ['relocate', 'Are you willing to relocate?', ['', 'Yes', 'No']],
 ];
 
