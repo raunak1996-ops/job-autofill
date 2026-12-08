@@ -77,6 +77,32 @@
   <div class="field"><label for="hear">How did you hear about us?</label><input type="text" id="hear"></div>
   <div class="field"><label for="gender">Gender</label>
     <select id="gender"><option value="">--</option><option>Male</option><option>Female</option><option>Decline</option></select></div>
+  <!-- Workday-style work experience: numbered blocks, Month/Year boxes under a From/To legend. -->
+  <div data-automation-id="workExperienceSection">
+    <h3>Work Experience 1</h3>
+    <div class="field"><label for="workExperience-1--jobTitle">Job Title *</label><input type="text" id="workExperience-1--jobTitle"></div>
+    <div class="field"><label for="workExperience-1--companyName">Company *</label><input type="text" id="workExperience-1--companyName"></div>
+    <div class="field"><label for="workExperience-1--location">Location</label><input type="text" id="workExperience-1--location"></div>
+    <fieldset class="field"><legend>From *</legend><input type="text" aria-label="Month" placeholder="MM" id="workExperience-1--startDate-month"><input type="text" aria-label="Year" placeholder="YYYY" id="workExperience-1--startDate-year"></fieldset>
+    <fieldset class="field"><legend>To</legend><input type="text" aria-label="Month" placeholder="MM" id="workExperience-1--endDate-month"><input type="text" aria-label="Year" placeholder="YYYY" id="workExperience-1--endDate-year"></fieldset>
+    <div class="field"><label for="workExperience-1--roleDescription">Role Description</label><textarea id="workExperience-1--roleDescription"></textarea></div>
+  </div>
+  <div data-automation-id="workExperienceSection">
+    <h3>Work Experience 2</h3>
+    <div class="field"><label for="workExperience-2--jobTitle">Job Title *</label><input type="text" id="workExperience-2--jobTitle"></div>
+    <div class="field"><label for="workExperience-2--companyName">Company *</label><input type="text" id="workExperience-2--companyName"></div>
+  </div>
+  <!-- Greenhouse-style education: plain ids, the section known only by its heading. -->
+  <div class="education--container">
+    <h3>Education</h3>
+    <div class="field"><label for="school--0">School</label><input type="text" id="school--0"></div>
+    <div class="field"><label for="degree--0">Degree</label><select id="degree--0"><option value="">Select...</option><option>Bachelor's Degree</option><option>Master's Degree</option><option>Master of Business Administration (M.B.A.)</option></select></div>
+    <div class="field"><label for="discipline--0">Discipline</label><input type="text" id="discipline--0"></div>
+    <div class="field"><label for="start-month--0">Start date month</label><select id="start-month--0"><option value="">--</option><option>January</option><option>February</option><option>March</option><option>April</option><option>May</option><option>June</option><option>July</option><option>August</option><option>September</option><option>October</option><option>November</option><option>December</option></select></div>
+    <div class="field"><label for="start-year--0">Start date year</label><input type="text" id="start-year--0"></div>
+    <div class="field"><label for="end-month--0">End date month</label><select id="end-month--0"><option value="">--</option><option>January</option><option>February</option><option>March</option><option>April</option><option>May</option><option>June</option><option>July</option><option>August</option><option>September</option><option>October</option><option>November</option><option>December</option></select></div>
+    <div class="field"><label for="end-year--0">End date year</label><input type="text" id="end-year--0"></div>
+  </div>
   <div class="field"><label for="sal">Salary expectations *</label><input type="text" id="sal" required></div>
   <div class="field"><label for="salcur">Salary currency</label>
     <select id="salcur"><option value="">--</option><option>USD - US dollar</option><option>EUR - Euro</option><option>PLN - Polish złoty</option></select></div>

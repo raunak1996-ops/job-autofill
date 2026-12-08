@@ -414,6 +414,109 @@ async function jobAutofill(P, cv, mode, letter) {
     'country-name': () => ({ text: P.country, choice: countryChoices(), tag: 'country' }),
   };
 
+  // ---------- education and work history ----------
+  // Used only for fields inside a form section about education or work experience; everywhere
+  // else the ordinary rules apply. Dates are saved as YYYY-MM.
+  const EDU = (P.education || []).filter((e) => e && (ok(e.school) || ok(e.degree)));
+  const WORK = (P.work || []).filter((w) => w && (ok(w.company) || ok(w.position)));
+  const EDU_RE = /education|school|academic|universit|qualification/i;
+  const WORK_RE = /work ?experience|employment|work history|job history|professional experience|^(my )?experience$|previous (job|role|position)/i;
+
+  // Which section holds the field, and which entry (Workday numbers them: "Work Experience 2").
+  function sectionOf(el) {
+    const own = attrHint(el);
+    let m = own.match(/\bwork experience (\d+)\b|\bemployment (\d+)\b/);
+    if (m) return { kind: 'work', idx: Math.max(0, +(m[1] || m[2]) - 1) };
+    if ((m = own.match(/\beducation (\d+)\b/))) return { kind: 'edu', idx: Math.max(0, +m[1] - 1) };
+    let n = el;
+    for (let i = 0; i < 8; i++) {
+      n = n.parentElement;
+      if (!n || n === document.body || n.tagName === 'FORM') break;
+      if (n.querySelectorAll(FIELD_SEL).length > 16) break; // grown past a single section
+      const tag = clean([n.id, n.getAttribute('data-automation-id'), n.getAttribute('aria-label'), typeof n.className === 'string' ? n.className : '']
+        .filter(Boolean).join(' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_\-]+/g, ' '));
+      const head = n.querySelector('legend, h2, h3, h4, h5, [role="heading"]');
+      const headText = head && !head.contains(el) && (head.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) ? textOf(head) : '';
+      for (const t of [headText.length < 80 ? headText : '', tag]) {
+        if (!t) continue;
+        const num = (t.match(/(\d+)\s*$/) || [])[1];
+        const idx = num ? Math.max(0, +num - 1) : 0;
+        if (WORK_RE.test(t)) return { kind: 'work', idx };
+        if (EDU_RE.test(t)) return { kind: 'edu', idx };
+      }
+    }
+    return null;
+  }
+
+  // A month and year, written the way the field asks: a month or date box, split month/year
+  // boxes or lists, or MM/YYYY.
+  function monthYear(el, q, ym, what) {
+    const m = clean(ym).match(/^(\d{4})-(\d{2})/);
+    if (!m) return { skip: true };
+    const [, y, mo] = m;
+    if (el.type === 'month') return { text: `${y}-${mo}` };
+    if (el.type === 'date') return { text: `${y}-${mo}-01`, note: 'Day set to the 1st' };
+    const hint = (q + ' ' + (el.placeholder || '') + ' ' + attrHint(el)).toLowerCase();
+    const has = (re) => re.test(hint);
+    const isMonth = has(/\bmonth\b|\bmonat\b|^mm$/), isYear = has(/\byear\b|\bjahr\b|^yyyy$/);
+    if (isMonth && !isYear) return { text: /\bmm\b/i.test(el.placeholder || '') ? mo : String(+mo), choice: [new RegExp('^0?' + +mo + '$'), new RegExp('^' + MONTHS[+mo - 1], 'i')] };
+    if (isYear && !isMonth) return { text: y, choice: [new RegExp('^' + y + '$')] };
+    if (has(/yyyy-mm/)) return { text: `${y}-${mo}` };
+    if (has(/mm\.yyyy/)) return { text: `${mo}.${y}` };
+    if (has(/mm-yyyy/)) return { text: `${mo}-${y}` };
+    if (has(/mm\/yyyy/)) return { text: `${mo}/${y}` };
+    return { text: `${mo}/${y}`, note: 'Typed as MM/YYYY: check the format' };
+  }
+
+  // "MBA" also picks "Master's Degree" or "Master of Business Administration" from a list.
+  function degreeAns(d) {
+    const s = clean(d);
+    const c = [exact(s), loose(s)];
+    if (/\bmba\b|business administration/i.test(s)) c.push(/\bmba\b|m\.b\.a|business administration/i);
+    if (/master|\bm\.?\s?(sc|s|a|tech|e|eng|phil)\b|\bmba\b|\bpgdm\b|\bpgp\b/i.test(s)) c.push(/^master|master'?s/i);
+    if (/bachelor|\bb\.?\s?(sc|s|a|tech|e|eng|com|ba)\b/i.test(s)) c.push(/^bachelor|bachelor'?s/i);
+    if (/ph\.?\s?d|doctor/i.test(s)) c.push(/doctor|ph\.?\s?d/i);
+    return { text: s, choice: c };
+  }
+
+  function historyAnswer(el, q, sec) {
+    const work = sec.kind === 'work';
+    const what = work ? 'Work experience' : 'Education';
+    let e = (work ? WORK : EDU)[sec.idx];
+    // Nothing saved: the first job is still the current one from Basic details.
+    if (!e && work && sec.idx === 0) e = { company: P.currentCompany, position: P.currentTitle, current: true };
+    if (!e) return { skip: true }; // left alone; a required one shows under "still empty"
+    const place = () => ({ text: e.location, combo: e.location, choice: [loose(e.location, false)] });
+    if (/description|responsibilit|achievement|summary|duties|accomplishment|details|what did you do/.test(q)) {
+      if (!work || !ok(e.points)) return { skip: true };
+      return { text: e.points.split('\n').map((l) => clean(l.replace(/^[\s•*·-]+/, ''))).filter(Boolean).map((l) => '• ' + l).join('\n') };
+    }
+    if (/currently|current(ly)? (work|employ|stud)|i work here|present/.test(q)) return { skip: true };
+    // A bare "Month" / "Year" box takes "From" or "To" from its group's legend or the text before it.
+    let dq = q;
+    if (/^(month|year|mm|yyyy|monat|jahr)$/.test(q)) {
+      const fs = el.closest('fieldset');
+      const lg = fs && fs.querySelector('legend');
+      dq = norm((lg ? textOf(lg) : nearbyQuestion(el)) + ' ' + q);
+    }
+    if (/\b(from|start|began|beginning)\b/.test(dq)) return monthYear(el, dq, e.start, what + ' start');
+    if (/\b(to|end|until|finish(ed)?|graduat\w*|completion|completed)\b/.test(dq)) {
+      if (work && e.current) return { flag: 'Current job: set "I currently work here" yourself' };
+      return monthYear(el, dq, e.end, what + ' end');
+    }
+    if (work) {
+      if (/company|employer|organi[sz]ation|^org$/.test(q)) return { text: e.company, combo: e.company, choice: [exact(e.company), loose(e.company)] };
+      if (/title|position|role|designation/.test(q)) return { text: e.position, combo: e.position, choice: [exact(e.position), loose(e.position)] };
+    } else {
+      if (/school|universit|college|institut/.test(q)) return { text: e.school, combo: e.school, choice: [exact(e.school), loose(e.school)] };
+      if (/field|discipline|major|subject|speciali[sz]/.test(q)) return { flag: 'Field of study: your call' };
+      if (/degree|qualification|level/.test(q)) return degreeAns(e.degree);
+      if (/grade|gpa|cgpa|score|percentage/.test(q)) return { skip: true };
+    }
+    if (/location|city|country|where/.test(q)) return place();
+    return null;
+  }
+
   // A blank setting must never fill anything: drop empty patterns, and skip an answer left with
   // neither text nor options (an empty text would otherwise match the first option of a list).
   function finish(a) {
@@ -426,6 +529,11 @@ async function jobAutofill(P, cv, mode, letter) {
   }
 
   function answerFor(el, question) {
+    const sec = sectionOf(el);
+    if (sec) {
+      RAWQ = clean(question);
+      return finish(historyAnswer(el, norm(question) || norm(el.placeholder) || attrHint(el), sec)) || null;
+    }
     const tries = [[norm(question), question], [norm(el.placeholder), el.placeholder], [attrHint(el), attrHint(el)]];
     for (const [q, raw] of tries) {
       if (!q) continue;

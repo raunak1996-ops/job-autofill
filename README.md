@@ -13,6 +13,7 @@ Fills your basic details on any form with a click.
 
 Right-click the icon, choose **Options**, fill in your details, pick your CV and click **Save**.
 If you send the same cover letter everywhere, add it too: a .docx or .txt also fills its text into "paste your letter" boxes.
+Education and work experience are optional; they are used only when a form asks for them.
 Your details stay in your browser.
 
 ## Use
