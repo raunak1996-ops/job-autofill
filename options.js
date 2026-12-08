@@ -13,41 +13,44 @@ function showCv(cv) {
   el.textContent = cv ? `Attached: ${cv.name} (${Math.round(cv.size / 1024)} KB)` : 'No CV yet. ' + cvHint;
 }
 
-// A filterable list of tick boxes. The value is kept, comma-separated, in a hidden input
-// with the usual f_<key> id so Save reads it like any other field.
+// A dropdown that adds countries as tags, each with an × to remove it. The value is kept,
+// comma-separated, in a hidden input with the usual f_<key> id so Save reads it like any field.
 function countryPicker(key, saved) {
   const wrap = document.createElement('div');
-  const chosen = new Set(String(saved || '').split(',').map((s) => s.trim()).filter(Boolean));
+  const chosen = String(saved || '').split(',').map((s) => s.trim()).filter(Boolean);
   const hidden = document.createElement('input');
   hidden.type = 'hidden';
   hidden.id = 'f_' + key;
-  const filter = document.createElement('input');
-  filter.type = 'text';
-  filter.placeholder = 'Type to find a country';
-  const list = document.createElement('div');
-  list.className = 'cbox';
-  const picked = document.createElement('p');
-  picked.className = 'picked';
+  const sel = document.createElement('select');
+  const names = ['European Union', ...COUNTRIES.map((c) => c[0])];
+  sel.add(new Option('Add a country…', ''));
+  for (const n of names) sel.add(new Option(n, n));
+  const tags = document.createElement('div');
+  tags.className = 'tags';
   const sync = () => {
-    hidden.value = [...chosen].join(', ');
-    picked.textContent = chosen.size ? 'Ticked: ' + hidden.value : 'Nothing ticked yet.';
+    hidden.value = chosen.join(', ');
+    for (const o of sel.options) o.disabled = !!o.value && chosen.includes(o.value);
+    tags.textContent = '';
+    if (!chosen.length) tags.append(Object.assign(document.createElement('span'), { className: 'none', textContent: 'None chosen' }));
+    for (const n of chosen) {
+      const t = document.createElement('span');
+      t.className = 'tag';
+      const x = document.createElement('button');
+      x.type = 'button';
+      x.textContent = '×';
+      x.title = 'Remove ' + n;
+      x.addEventListener('click', () => { chosen.splice(chosen.indexOf(n), 1); sync(); });
+      t.append(n, x);
+      tags.append(t);
+    }
   };
-  for (const name of ['European Union', ...COUNTRIES.map((c) => c[0])]) {
-    const row = document.createElement('label');
-    const cb = document.createElement('input');
-    cb.type = 'checkbox';
-    cb.checked = chosen.has(name);
-    cb.addEventListener('change', () => { cb.checked ? chosen.add(name) : chosen.delete(name); sync(); });
-    row.append(cb, name);
-    row.dataset.name = name.toLowerCase();
-    list.append(row);
-  }
-  filter.addEventListener('input', () => {
-    const f = filter.value.trim().toLowerCase();
-    for (const row of list.children) row.style.display = !f || row.dataset.name.includes(f) ? '' : 'none';
+  sel.addEventListener('change', () => {
+    if (sel.value && !chosen.includes(sel.value)) chosen.push(sel.value);
+    sel.value = '';
+    sync();
   });
   sync();
-  wrap.append(hidden, filter, list, picked);
+  wrap.append(hidden, sel, tags);
   return wrap;
 }
 
@@ -120,9 +123,72 @@ async function docxText(buf) {
   throw new Error('no text found in the .docx');
 }
 
+// Education and work experience: one card per entry, used only when a form asks for them.
+// Dates are kept as YYYY-MM.
+function field(label, el) {
+  const l = document.createElement('label');
+  l.append(label, el);
+  el.style.marginTop = '4px';
+  el.style.fontWeight = '400';
+  return l;
+}
+const textBox = (v, ph) => Object.assign(document.createElement('input'), { type: 'text', value: v || '', placeholder: ph || '' });
+const monthBox = (v) => Object.assign(document.createElement('input'), { type: 'month', value: v || '' });
+
+function card(cls) {
+  const c = document.createElement('div');
+  c.className = 'card ' + cls;
+  const del = document.createElement('button');
+  del.type = 'button';
+  del.className = 'del';
+  del.textContent = '×';
+  del.title = 'Remove';
+  del.addEventListener('click', () => c.remove());
+  c.append(del);
+  return c;
+}
+
+function educationRow(e = {}) {
+  const c = card('edu');
+  const school = textBox(e.school), degree = textBox(e.degree, 'e.g. MBA, B.Tech Mechanical'), location = textBox(e.location);
+  const start = monthBox(e.start), end = monthBox(e.end);
+  const g1 = document.createElement('div'); g1.className = 'grid';
+  g1.append(field('College name', school), field('Degree', degree));
+  const g2 = document.createElement('div'); g2.className = 'grid3';
+  g2.append(field('Location', location), field('Start', start), field('End', end));
+  c.append(g1, g2);
+  c.read = () => ({ school: school.value.trim(), degree: degree.value.trim(), location: location.value.trim(), start: start.value, end: end.value });
+  return c;
+}
+
+function workRow(w = {}) {
+  const c = card('job');
+  const company = textBox(w.company), position = textBox(w.position), location = textBox(w.location);
+  const start = monthBox(w.start), end = monthBox(w.end);
+  const current = Object.assign(document.createElement('input'), { type: 'checkbox', checked: !!w.current });
+  const syncEnd = () => { end.disabled = current.checked; if (current.checked) end.value = ''; };
+  current.addEventListener('change', syncEnd);
+  const points = document.createElement('textarea');
+  points.rows = 4;
+  points.placeholder = 'One point per line, as on your resume';
+  points.value = w.points || '';
+  const g1 = document.createElement('div'); g1.className = 'grid';
+  g1.append(field('Company name', company), field('Position', position));
+  const g2 = document.createElement('div'); g2.className = 'grid3';
+  g2.append(field('Location', location), field('Start', start), field('End', end));
+  const cur = document.createElement('label');
+  cur.className = 'inline';
+  cur.append(current, 'I work here now');
+  c.append(g1, g2, cur, field('Points', points));
+  syncEnd();
+  c.read = () => ({ company: company.value.trim(), position: position.value.trim(), location: location.value.trim(),
+    start: start.value, end: current.checked ? '' : end.value, current: current.checked, points: points.value.trim() });
+  return c;
+}
+
 async function load() {
-  const { profile = {}, salaries = DEFAULT_SALARIES, cv = null, letter = null, letterText = '' } =
-    await chrome.storage.local.get(['profile', 'salaries', 'cv', 'letter', 'letterText']);
+  const { profile = {}, salaries = DEFAULT_SALARIES, cv = null, letter = null, letterText = '', education = [], work = [] } =
+    await chrome.storage.local.get(['profile', 'salaries', 'cv', 'letter', 'letterText', 'education', 'work']);
   const P = { ...DEFAULT_PROFILE, ...profile };
 
   const box = $('fields');
@@ -155,6 +221,10 @@ async function load() {
   const rows = $('salaries');
   rows.textContent = '';
   for (const r of salaries) rows.append(salaryRow(r));
+  $('education').textContent = '';
+  for (const e of education) $('education').append(educationRow(e));
+  $('work').textContent = '';
+  for (const w of work) $('work').append(workRow(w));
 
   showCv(cv);
   showLetter(letter);
@@ -162,12 +232,16 @@ async function load() {
 }
 
 $('addSalary').addEventListener('click', () => $('salaries').append(salaryRow()));
+$('addEducation').addEventListener('click', () => $('education').append(educationRow()));
+$('addWork').addEventListener('click', () => $('work').append(workRow()));
 
 $('save').addEventListener('click', async () => {
   const profile = {};
   for (const [key] of PROFILE_FIELDS) profile[key] = $('f_' + key).value.trim();
   const salaries = [...$('salaries').children].map((r) => r.read()).filter((r) => r.amount);
-  await chrome.storage.local.set({ profile, salaries, letterText: $('letterText').value.trim() });
+  const education = [...$('education').children].map((c) => c.read()).filter((e) => e.school || e.degree);
+  const work = [...$('work').children].map((c) => c.read()).filter((w) => w.company || w.position);
+  await chrome.storage.local.set({ profile, salaries, letterText: $('letterText').value.trim(), education, work });
   flash('Saved');
 });
 
