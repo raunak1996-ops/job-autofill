@@ -20,6 +20,7 @@
 
 <form id="app" onsubmit="window.__submitted = true; return false;">
   <h1>Apply for Product Manager</h1>
+  <p class="posting-location">Berlin, Germany · Full-time</p>
   <div class="field"><label for="sal_t">Title *</label>
     <select id="sal_t"><option value="">--</option><option>Mrs.</option><option>Ms.</option><option>Mr.</option><option>Dr.</option></select></div>
   <fieldset class="field"><legend>Anrede</legend>
@@ -58,6 +59,15 @@
   <fieldset class="field"><legend>Will you now or in the future require visa sponsorship? *</legend>
     <label><input type="radio" name="spons" value="yes"> Yes</label>
     <label><input type="radio" name="spons" value="no"> No</label></fieldset>
+  <div class="field"><label for="spnow">Do you currently require visa sponsorship?</label>
+    <select id="spnow"><option value="">--</option><option>Yes</option><option>No</option></select></div>
+  <fieldset class="field"><legend>Are you legally authorized to work in this country? *</legend>
+    <label><input type="radio" name="authc" value="yes"> Yes</label>
+    <label><input type="radio" name="authc" value="no"> No</label></fieldset>
+  <div class="field"><label for="res">Do you currently live in Germany?</label>
+    <select id="res"><option value="">--</option><option>Yes</option><option>No</option></select></div>
+  <div class="field"><label for="cor">Country of residence</label>
+    <select id="cor"><option value="">--</option><option>Germany</option><option>India</option><option>Netherlands</option><option>United States of America</option></select></div>
   <div class="field"><label for="wo">Are you able to work in the EU without sponsorship?</label>
     <select id="wo"><option value="">--</option><option>Yes</option><option>No</option></select></div>
   <div class="field"><div class="q">Are you legally authorized to work in the Netherlands? *</div>
@@ -98,6 +108,7 @@
   document.querySelectorAll('.yn button').forEach(b => b.addEventListener('click', () => {
     b.parentElement.querySelectorAll('button').forEach(x => x.classList.remove('active')); b.classList.add('active'); }));
 </script>
+<script src="../countries.js"></script>
 <script src="../profile_defaults.js"></script>
 <script src="../fill.js"></script>
 </body>

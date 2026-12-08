@@ -14,6 +14,44 @@ function showCv(cv) {
   el.textContent = cv ? `Attached: ${cv.name} (${Math.round(cv.size / 1024)} KB)` : 'No CV yet. ' + cvHint;
 }
 
+// A filterable list of tick boxes. The value is kept, comma-separated, in a hidden input
+// with the usual f_<key> id so Save reads it like any other field.
+function countryPicker(key, saved) {
+  const wrap = document.createElement('div');
+  const chosen = new Set(String(saved || '').split(',').map((s) => s.trim()).filter(Boolean));
+  const hidden = document.createElement('input');
+  hidden.type = 'hidden';
+  hidden.id = 'f_' + key;
+  const filter = document.createElement('input');
+  filter.type = 'text';
+  filter.placeholder = 'Type to find a country';
+  const list = document.createElement('div');
+  list.className = 'cbox';
+  const picked = document.createElement('p');
+  picked.className = 'picked';
+  const sync = () => {
+    hidden.value = [...chosen].join(', ');
+    picked.textContent = chosen.size ? 'Ticked: ' + hidden.value : 'Nothing ticked yet.';
+  };
+  for (const name of ['European Union', ...COUNTRIES.map((c) => c[0])]) {
+    const row = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = chosen.has(name);
+    cb.addEventListener('change', () => { cb.checked ? chosen.add(name) : chosen.delete(name); sync(); });
+    row.append(cb, name);
+    row.dataset.name = name.toLowerCase();
+    list.append(row);
+  }
+  filter.addEventListener('input', () => {
+    const f = filter.value.trim().toLowerCase();
+    for (const row of list.children) row.style.display = !f || row.dataset.name.includes(f) ? '' : 'none';
+  });
+  sync();
+  wrap.append(hidden, filter, list, picked);
+  return wrap;
+}
+
 function showSalaryBox() {
   $('salaryCustom').style.display = $('salary').value === CUSTOM ? '' : 'none';
 }
@@ -29,7 +67,15 @@ async function load() {
     l.htmlFor = 'f_' + key;
     l.textContent = label;
     let i;
-    if (options) {
+    if (options === 'country') {
+      i = document.createElement('select');
+      i.add(new Option('(choose)', ''));
+      for (const [name] of COUNTRIES) i.add(new Option(name, name));
+      if (P[key] && !COUNTRIES.some((c) => c[0] === P[key])) i.add(new Option(P[key], P[key]));
+    } else if (options === 'countries') {
+      box.append(l, countryPicker(key, P[key]));
+      continue;
+    } else if (Array.isArray(options)) {
       i = document.createElement('select');
       for (const o of options) i.add(new Option(o || '(leave it for me)', o));
     } else {
