@@ -66,6 +66,9 @@ var PROFILE_FIELDS = [
 // the settings page. A row with no country is used for any country without its own row.
 var DEFAULT_SALARIES = [];
 
+// Lets a browser assistant start a fill (see trigger.js). Blank keeps it off; set one on the settings page.
+var DEFAULT_AUTOMATION_KEY = '';
+
 // Shown on the settings page next to the CV picker.
 var CV_HINT = 'Pick your CV as a PDF.';
 // [pattern, message] for a CV file name that must never be attached, or null.

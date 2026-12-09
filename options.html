@@ -65,6 +65,13 @@
   <div id="work"></div>
   <button type="button" id="addWork" style="margin-top:8px">+ Add a job</button>
 
+  <h2>Automation key (optional)</h2>
+  <label for="automationKey">Lets a browser assistant start a fill. Leave blank to keep it off.</label>
+  <div style="display:flex;gap:6px">
+    <input type="text" id="automationKey" autocomplete="off" spellcheck="false">
+    <button type="button" id="genKey">Generate</button>
+  </div>
+
   <div class="row">
     <button class="primary" id="save">Save</button>
     <button id="reset">Reset to defaults</button>
