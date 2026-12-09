@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Job Autofill",
-  "version": "1.7.1",
+  "version": "1.8.0",
   "description": "Fills your basic details on any form with a click.",
   "permissions": [
     "storage",
@@ -36,5 +36,16 @@
     "32": "icons/icon32.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
-  }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "trigger.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
 }

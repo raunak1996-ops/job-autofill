@@ -189,6 +189,8 @@ function workRow(w = {}) {
 async function load() {
   const { profile = {}, salaries = DEFAULT_SALARIES, cv = null, letter = null, letterText = '', education = [], work = [] } =
     await chrome.storage.local.get(['profile', 'salaries', 'cv', 'letter', 'letterText', 'education', 'work']);
+  const { automationKey } = await chrome.storage.local.get('automationKey');
+  $('automationKey').value = automationKey != null ? automationKey : (typeof DEFAULT_AUTOMATION_KEY === 'string' ? DEFAULT_AUTOMATION_KEY : '');
   const P = { ...DEFAULT_PROFILE, ...profile };
 
   const box = $('fields');
@@ -231,6 +233,10 @@ async function load() {
   $('letterText').value = letterText;
 }
 
+$('genKey').addEventListener('click', () => {
+  const a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  $('automationKey').value = [...crypto.getRandomValues(new Uint32Array(32))].map((n) => a[n % a.length]).join('');
+});
 $('addSalary').addEventListener('click', () => $('salaries').append(salaryRow()));
 $('addEducation').addEventListener('click', () => $('education').append(educationRow()));
 $('addWork').addEventListener('click', () => $('work').append(workRow()));
@@ -241,7 +247,9 @@ $('save').addEventListener('click', async () => {
   const salaries = [...$('salaries').children].map((r) => r.read()).filter((r) => r.amount);
   const education = [...$('education').children].map((c) => c.read()).filter((e) => e.school || e.degree);
   const work = [...$('work').children].map((c) => c.read()).filter((w) => w.company || w.position);
-  await chrome.storage.local.set({ profile, salaries, letterText: $('letterText').value.trim(), education, work });
+  const automationKey = $('automationKey').value.trim();
+  if (automationKey && automationKey.length < 16) { flash('Automation key: use at least 16 characters, or Generate one'); return; }
+  await chrome.storage.local.set({ profile, salaries, letterText: $('letterText').value.trim(), education, work, automationKey });
   flash('Saved');
 });
 
