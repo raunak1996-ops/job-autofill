@@ -43,20 +43,26 @@ async function jobAutofill(P, cv, mode, letter) {
 
   // The closest text that precedes `start` inside its own field box. Stops climbing once the
   // container also holds some other field, so a neighbour's label is never borrowed.
+  // A label, legend or heading wins over plain text: Ashby puts a description between the
+  // question and its Yes/No buttons ("We do not support visa sponsorship"), and reading that
+  // instead of "Do you have the right to work in Germany?" answered the opposite question.
+  const QUESTION_SEL = 'label, legend, h1, h2, h3, h4, h5, h6, [role="heading"], [class*="question-title"], [class*="questionTitle"], [class*="question_title"]';
   function nearbyQuestion(start) {
     let n = start;
     for (let i = 0; i < 6; i++) {
       n = n.parentElement;
       if (!n || n === document.body) break;
-      let best = '';
+      let best = '', title = '';
       for (const c of n.children) {
         if (c.contains(start)) break; // only text that comes before the field
         if (c.matches('input, select, textarea, button, script, style')) continue;
         if (c.querySelector('input, select, textarea')) continue;
         const t = textOf(c);
-        if (t && t.length < 400) best = t;
+        if (!t || t.length >= 400) continue;
+        best = t;
+        if (c.matches(QUESTION_SEL) || c.querySelector(QUESTION_SEL)) title = t;
       }
-      if (best) return best;
+      if (title || best) return title || best;
       const others = [...n.querySelectorAll(FIELD_SEL)].some((x) => x !== start && !start.contains(x));
       if (others) break;
     }
